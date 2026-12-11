@@ -2,73 +2,60 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width">
-
-    <title>Shvmm</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Shivam Maurya’s personal projects, notes, and optics calculators.">
+    <title>Shivam Maurya</title>
     <link rel="icon" href="images/Schematic_diagram_of_the_human_eye_en.svg.png">
-
     <link rel="stylesheet" href="styles/style.css">
+    <script src="scripts/type.js" defer></script>
   </head>
+  <body class="home">
+    <header class="home-intro">
+      <h1>Shivam Maurya</h1>
+      <div class="typing-container">
+        <span id="typingText">Likes Coffee</span><span class="cursor" aria-hidden="true">|</span>
+      </div>
+      <p>Hi, Shvm here. I’m trying to make a living swing trading stocks, and I aspire to do fundamental research and consulting.</p>
+    </header>
 
-  <body style="text-align: center;">
-    <h1>
-	Shivam Maurya</h1>
-    <div class="typing-container">
-      <span id="typingText"></span>
-      <span class="cursor">|</span>
-    </div>
+    <main class="home-links">
+      <section aria-labelledby="projects">
+        <h2 id="projects">Projects</h2>
+        <ul>
+          <li><a href="content/switchboard-planner.html">Electrical Switchboard Planner</a></li>
+          <li><a href="/pipe-studio/">Pipework Studio</a> <span>3D plumbing layout planner</span></li>
+          <li><a href="/bestkbd/">bestkbd</a> <span>75% keyboard with a built-in numpad</span></li>
+          <li><a href="content/exhibit.html">Exhibition of personal work</a></li>
+        </ul>
+      </section>
 
-    <p>Hiii, Shvm here.<br>
-	Trying to swing stocks for sustenance, I aspire to do fundamental research and consulting for fulfillment.
-    </p>
-    
-    <hr style="width:50%">
-    <a href="content/exhibit.html">Exhibition of my personal works</a><br>
-    <a href="content/myopia.html">My Physiologic Myopia resources</a><br>
-    <a href="content/notes.html">Notes and content collected from the Internet over the years</a><br>
-    <a href="content/technical.html">Technical Notes</a><br>
-    <a href="content/switchboard-planner.html">Electrical Switchboard Layout Planner</a><br>
-    <a href="/pipe-studio/">Pipework Studio · 3D Plumbing Layout Planner</a><br>
-    <a href="/bestkbd/">bestkbd: a 75% keyboard with a built-in numpad (try it on your phone)</a>
-    <!--
-    <hr style="width:50%">
-    <p>
-      Access my wealth of Myopia notes <a href="content/myopia_notes.html">here</a>.
-      <br>
-    </p>
-    -->
-    <hr style="width:50%">
-    <span>
-      For Actual focusing distance Calculator. click <a href="calculators/myopia_calc.html">here</a>.<br>
-      For DOF Calculator. click <a href="calculators/dof.html">here</a>.<br>
-      For Axial elongation calculator, click <a href="calculators/axial.html">here</a>.<br>
+      <section aria-labelledby="notes">
+        <h2 id="notes">Notes &amp; research</h2>
+        <ul>
+          <li><a href="content/myopia.html">Physiologic myopia resources</a></li>
+          <li><a href="content/technical.html">Technical notes</a></li>
+          <li><a href="content/notes.html">Literary notes</a> <span>Collected from the internet</span></li>
+        </ul>
+      </section>
 
-    </span>
-    <hr style="width:50%">
-    <!--
-    <a href="about.html">Details/Contact/CV</a>
-    |-->
-    <a href="https://github.com/shvmm">My GitHub</a>
-    
-	<h2>Contact</h2>
+      <section aria-labelledby="calculators">
+        <h2 id="calculators">Optics calculators</h2>
+        <ul>
+          <li><a href="calculators/myopia_calc.html">Actual focusing distance</a></li>
+          <li><a href="calculators/dof.html">Depth of field</a></li>
+          <li><a href="calculators/axial.html">Axial elongation</a></li>
+        </ul>
+      </section>
+    </main>
 
-        <a href="https://twitter.com/shvmaurya">Twitter</a>
-        |
-        <a href="https://www.instagram.com/shmzkm">Instagram</a>
-        |
-        <a href="https://github.com/shvmm">GitHub</a>
-
-        <hr style="width:50%">
-        <a href="index.html">Go back to home.</a>    
     <footer class="home-footer">
-        <span class="footer-location">📍 Ballia, 277001 •</span>
-        <span class="footer-time" id="localTime"></span>
+      <h2>Contact</h2>
+      <ul class="home-contact">
+        <li><a href="https://github.com/shvmm">GitHub</a></li>
+        <li><a href="https://twitter.com/shvmaurya">Twitter</a></li>
+        <li><a href="https://www.instagram.com/shmzkm">Instagram</a></li>
+      </ul>
+      <p class="home-location"><span>Ballia, 277001</span> <span id="localTime"></span></p>
     </footer>
-
-    <script src="scripts/collapsible.js">
-    </script>
-    <script src="scripts/type.js">
-    </script>
   </body>
 </html>

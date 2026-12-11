@@ -79,3 +79,105 @@ img {
       opacity: 1;
     }
 }
+
+.home {
+  width: min(100% - 2rem, 56rem);
+  padding: 0 0 1.5rem;
+}
+
+.home-intro, .home-footer {
+  text-align: center;
+}
+
+.home-intro p {
+  max-width: 42rem;
+  margin: 0.75rem auto 2rem;
+}
+
+.home-links {
+  display: grid;
+  gap: 1.25rem 2rem;
+}
+
+.home-links section, .home-footer {
+  border-top: 1px solid rgba(4, 46, 76, 0.32);
+  padding-top: 1rem;
+}
+
+.home h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.home ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home li {
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+.home a:link {
+  color: #073868;
+}
+
+.home a:visited {
+  color: #4c2666;
+}
+
+.home-links li + li {
+  margin-top: 0.625rem;
+}
+
+.home-links li span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.home-footer {
+  margin-top: 1.75rem;
+}
+
+.home-contact, .home-location {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.875rem;
+}
+
+.home-location {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+}
+
+.exhibit figure {
+  margin: 1.5rem auto;
+  text-align: center;
+}
+
+.exhibit img {
+  width: min(100%, 12rem);
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .home-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home {
+    opacity: 1;
+    animation: none;
+  }
+
+  .home .cursor {
+    display: none;
+  }
+}

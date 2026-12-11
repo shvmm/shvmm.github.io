@@ -38,7 +38,9 @@ function type() {
   setTimeout(type, speed);
 }
 
-type();
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  type();
+}
 
 function updateClock() {
     const now = new Date().toLocaleString('en-US', {
