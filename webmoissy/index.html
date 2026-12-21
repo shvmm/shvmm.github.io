@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebMoissy — 3D Spectral Ray Tracing &amp; ASET Simulator</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Top Precision Instrument Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-prism">
+        <div class="brand-prism-inner">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2">
+            <polygon points="6 3 18 3 22 9 12 21 2 9"></polygon>
+            <line x1="2" y1="9" x2="22" y2="9"></line>
+          </svg>
+        </div>
+      </div>
+      <span class="brand-title">WebMoissy 3D</span>
+      <span class="brand-sub">3D Spectral Crystal Ray Tracer &amp; AGS ASET Optical Simulator</span>
+    </div>
+
+    <!-- Primary Evaluation Mode Switcher -->
+    <nav class="mode-tabs" aria-label="Optical View Mode">
+      <button class="mode-tab active" data-viewmode="0" title="3D Continuous Spectral Monte Carlo Ray Tracing + Caustic Stage (390–700 nm)">
+        3D Spectral Ray Trace <span class="kbd-hint">1</span>
+      </button>
+      <button class="mode-tab aset-tab" data-viewmode="1" title="American Gem Society Angular Spectrum Evaluation Tool">
+        AGS ASET View <span class="kbd-hint">2</span>
+      </button>
+      <button class="mode-tab" data-viewmode="2" title="Holloway IdealScope Light Return &amp; Contrast View">
+        IdealScope <span class="kbd-hint">3</span>
+      </button>
+      <button class="mode-tab" data-viewmode="3" title="3D Total Internal Reflection Bounce Count Heatmap">
+        TIR Bounce Map <span class="kbd-hint">4</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn3DLaserToggle" class="action-btn" title="Toggle Interactive 3D Volumetric Polychromatic Laser Ray Paths (Shortcut: R)">
+        3D Laser Rays <span class="kbd-hint">R</span>
+      </button>
+      <button id="btnSplitCompare" class="action-btn" title="Side-by-side Split Comparison: Diamond vs Moissanite (Shortcut: C)">
+        Split: Diamond | Moissy
+      </button>
+      <button id="btnExportPng" class="action-btn" title="Save current high-resolution 3D render as PNG">
+        Save PNG
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workstation -->
+  <main class="workspace">
+    <!-- LEFT DOCK: 3D Gemstone Cut Geometry & Optical Material Physics -->
+    <aside class="sidebar sidebar-left">
+      <!-- Section 1: 3D Crystal Cut & Proportions -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span class="section-title">3D Crystal Cut</span>
+          <span id="facetCountBadge" class="section-badge">57 Facets</span>
+        </div>
+
+        <div class="cut-grid">
+          <button class="cut-card active" data-cut="brilliant" title="Round Brilliant (57-Facet AGS Ideal)">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="16" cy="16" r="13"></circle>
+              <polygon points="16,8 21.6,10.4 24,16 21.6,21.6 16,24 10.4,21.6 8,16 10.4,10.4"></polygon>
+              <line x1="16" y1="3" x2="16" y2="8"></line>
+              <line x1="29" y1="16" x2="24" y2="16"></line>
+              <line x1="16" y1="29" x2="16" y2="24"></line>
+              <line x1="3" y1="16" x2="8" y2="16"></line>
+            </svg>
+            <span class="cut-card-label">Brilliant</span>
+          </button>
+
+          <button class="cut-card" data-cut="asscher" title="Asscher Cut (Square Octagonal Step)">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polygon points="9,3 23,3 29,9 29,23 23,29 9,29 3,23 3,9"></polygon>
+              <polygon points="11.5,8 20.5,8 24,11.5 24,20.5 20.5,24 11.5,24 8,20.5 8,11.5"></polygon>
+              <line x1="9" y1="3" x2="11.5" y2="8"></line>
+              <line x1="23" y1="3" x2="20.5" y2="8"></line>
+            </svg>
+            <span class="cut-card-label">Asscher</span>
+          </button>
+
+          <button class="cut-card" data-cut="emerald" title="Emerald Cut (Rectangular Octagonal Step)">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polygon points="10,2 22,2 26,6 26,26 22,30 10,30 6,26 6,6"></polygon>
+              <polygon points="12,6.5 20,6.5 22,8.5 22,23.5 20,25.5 12,25.5 10,23.5 10,8.5"></polygon>
+            </svg>
+            <span class="cut-card-label">Emerald</span>
+          </button>
+
+          <button class="cut-card" data-cut="cube" title="Optical Dielectric Cube &amp; Beveled Prism">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polygon points="16,3 28,9.5 28,22.5 16,29 4,22.5 4,9.5"></polygon>
+              <polyline points="4,9.5 16,16 28,9.5"></polyline>
+              <line x1="16" y1="16" x2="16" y2="29"></line>
+            </svg>
+            <span class="cut-card-label">Cube</span>
+          </button>
+
+          <button class="cut-card" data-cut="sphere" title="Exact Analytical Optical Sphere &amp; Lens">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="16" cy="16" r="13"></circle>
+              <ellipse cx="16" cy="16" rx="13" ry="5"></ellipse>
+              <ellipse cx="16" cy="16" rx="5.5" ry="13"></ellipse>
+            </svg>
+            <span class="cut-card-label">Sphere</span>
+          </button>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Geometry Preset</span>
+          </div>
+          <select id="cutSubPresetSelect" class="select-input"></select>
+        </div>
+
+        <!-- Dynamically populated parametric sliders for Brilliant / Asscher / Emerald / Cube / Sphere -->
+        <div id="cutParamsContainer"></div>
+
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <span class="metric-key">Total Depth</span>
+            <span id="geomDepthPct" class="metric-num">61.8%</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Upper Ht</span>
+            <span id="geomCrownPct" class="metric-num">15.1%</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Lower Dp</span>
+            <span id="geomPavPct" class="metric-num">43.1%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Optical Material & Dispersion Physics -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span class="section-title">Optical Material</span>
+          <span id="crystalSystemBadge" class="section-badge">Isotropic</span>
+        </div>
+
+        <div class="mat-featured">
+          <button class="mat-btn active" data-mat="diamond">
+            <span class="mat-btn-title">Diamond</span>
+            <span class="mat-btn-sub">nD 2.417 · Disp 0.044</span>
+          </button>
+          <button class="mat-btn" data-mat="moissanite_6h">
+            <span class="mat-btn-title">Moissanite 6H</span>
+            <span class="mat-btn-sub">no 2.651 · Disp 0.109</span>
+          </button>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Material Catalog</span>
+          </div>
+          <select id="materialSelect" class="select-input">
+            <option value="diamond">Diamond — Cubic C (Peter 1923 Sellmeier)</option>
+            <option value="moissanite_6h">Moissanite 6H-SiC — Uniaxial (+) (Shaffer 1971)</option>
+            <option value="moissanite_4h">Moissanite 4H-SiC — D-Color Gem Polytype</option>
+            <option value="cz">Cubic Zirconia (ZrO₂ — Wood &amp; Nassau)</option>
+            <option value="sapphire">White Sapphire (α-Al₂O₃ — Corundum)</option>
+            <option value="bk7_glass">Optical Crown Glass (SCHOTT N-BK7 Benchmark)</option>
+          </select>
+        </div>
+
+        <!-- Live Sellmeier / Cauchy Dispersion Curve n(λ) -->
+        <canvas id="dispersionCanvas" class="dispersion-canvas"></canvas>
+
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <span class="metric-key">n_o (589nm)</span>
+            <span id="matNoVal" class="metric-num">2.417</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">n_e (589nm)</span>
+            <span id="matNeVal" class="metric-num">2.417</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Fire (B–G)</span>
+            <span id="matDispVal" class="metric-num">0.044</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Biref (Δn)</span>
+            <span id="matBirefVal" class="metric-num">0.000</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Crit. Angle θc</span>
+            <span id="matCritVal" class="metric-num">24.4°</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-key">Luster R₀</span>
+            <span id="matLusterVal" class="metric-num">17.2%</span>
+          </div>
+        </div>
+
+        <p id="materialNotes" class="material-note"></p>
+
+        <!-- Crystal Polarization & Fine Tuning -->
+        <div style="margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border-subtle);">
+          <div class="field-row">
+            <span class="field-label">Crystal Ray Eigenmode (Birefringence Filter)</span>
+            <div class="pill-group" id="polarModeGroup">
+              <button class="pill-btn active" data-polar="0">Natural (O+E)</button>
+              <button class="pill-btn" data-polar="1">O-Ray Only</button>
+              <button class="pill-btn" data-polar="2">E-Ray Only</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <span class="field-label">Optic c-Axis Tilt (Doubling)</span>
+              <span id="valOpticTilt" class="field-val">10.0°</span>
+            </div>
+            <input id="sliderOpticTilt" type="range" min="0" max="90" step="1" value="10" />
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <span class="field-label">Dispersion Scale</span>
+              <span id="valDispScale" class="field-val">1.00×</span>
+            </div>
+            <input id="sliderDispScale" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+          </div>
+
+          <div class="field-row">
+            <div class="field-label-row">
+              <span class="field-label">Refractive Index Offset (ΔIOR)</span>
+              <span id="valIorOffset" class="field-val">+0.000</span>
+            </div>
+            <input id="sliderIorOffset" type="range" min="-0.50" max="0.50" step="0.005" value="0.0" />
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER VIEWPORT: Interactive 3D Spectral Path Tracer, 3D Laser Beams & ASET Scope -->
+    <section class="viewport-wrap" id="viewportWrap">
+      <canvas id="glCanvas"></canvas>
+
+      <!-- Top-Left Real-Time 3D Ray-Tracer Telemetry -->
+      <div class="hud-top-left">
+        <div class="telemetry-pill">
+          <span id="convergenceDot" class="telemetry-dot"></span>
+          <span id="hudSpp">SPP: 1</span>
+          <span>·</span>
+          <span id="hudFps">60 FPS</span>
+          <span>·</span>
+          <span id="hudTilt">3D Orbit: 52.7°</span>
+        </div>
+      </div>
+
+      <!-- Split-Compare Floating Selector -->
+      <div id="splitBanner" class="split-banner hidden">
+        <div class="split-tag">
+          <span>Left:</span>
+          <select id="splitLeftMat" class="select-input" style="width:auto; padding:2px 6px;">
+            <option value="diamond" selected>Diamond</option>
+            <option value="moissanite_6h">Moissanite 6H</option>
+            <option value="moissanite_4h">Moissanite 4H</option>
+            <option value="cz">Cubic Zirconia</option>
+            <option value="sapphire">White Sapphire</option>
+            <option value="bk7_glass">N-BK7 Glass</option>
+          </select>
+        </div>
+        <span style="color:var(--text-muted)">vs</span>
+        <div class="split-tag">
+          <span>Right:</span>
+          <select id="splitRightMat" class="select-input" style="width:auto; padding:2px 6px;">
+            <option value="diamond">Diamond</option>
+            <option value="moissanite_6h" selected>Moissanite 6H</option>
+            <option value="moissanite_4h">Moissanite 4H</option>
+            <option value="cz">Cubic Zirconia</option>
+            <option value="sapphire">White Sapphire</option>
+            <option value="bk7_glass">N-BK7 Glass</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="splitHandle" class="split-divider-handle hidden" style="left: 50%;">
+        <div class="split-knob">⇆</div>
+      </div>
+
+      <!-- Contextual AGS ASET / IdealScope Quantitative Panel -->
+      <div id="asetHudCard" class="aset-hud-card hidden">
+        <div class="aset-header">
+          <span id="scopeCardTitle" class="aset-title">AGS ASET Evaluation</span>
+          <button id="btnSnapAsetFaceUp" class="action-btn" style="padding:3px 7px; font-size:10.5px;">
+            Snap Face-Up 0°
+          </button>
+        </div>
+
+        <!-- SVG Angular Hemisphere Diagram -->
+        <div class="aset-dome-row" id="asetDomeLegend">
+          <svg width="68" height="46" viewBox="0 0 80 54">
+            <path d="M 6 48 A 34 34 0 0 1 15.9 23.9 L 40 48 Z" fill="#16c945" opacity="0.9"/>
+            <path d="M 74 48 A 34 34 0 0 0 64.1 23.9 L 40 48 Z" fill="#16c945" opacity="0.9"/>
+            <path d="M 15.9 23.9 A 34 34 0 0 1 31.2 15.2 L 40 48 Z" fill="#f02430" opacity="0.92"/>
+            <path d="M 64.1 23.9 A 34 34 0 0 0 48.8 15.2 L 40 48 Z" fill="#f02430" opacity="0.92"/>
+            <path d="M 31.2 15.2 A 34 34 0 0 1 48.8 15.2 L 40 48 Z" fill="#2266ff" opacity="0.95"/>
+            <line x1="4" y1="48" x2="76" y2="48" stroke="#9aa8c2" stroke-width="1.2"/>
+          </svg>
+          <div class="aset-legend-list">
+            <div><span class="aset-dot" style="background:#2266ff"></span><b>75°–90° Blue:</b> Obstructed Contrast</div>
+            <div><span class="aset-dot" style="background:#f02430"></span><b>45°–75° Red:</b> Intense Brilliance</div>
+            <div><span class="aset-dot" style="background:#16c945"></span><b>0°–45° Green:</b> Horizon Light</div>
+          </div>
+        </div>
+
+        <div id="asetMetricsBars" class="aset-bars">
+          <div class="aset-bar-row">
+            <span style="color:#ff6b74">Red</span>
+            <div class="aset-bar-track"><div id="barAsetRed" class="aset-bar-fill" style="width:68%; background:#f02430;"></div></div>
+            <span id="pctAsetRed" class="aset-bar-pct">—</span>
+          </div>
+          <div class="aset-bar-row">
+            <span style="color:#6ea0ff">Blue</span>
+            <div class="aset-bar-track"><div id="barAsetBlue" class="aset-bar-fill" style="width:18%; background:#2266ff;"></div></div>
+            <span id="pctAsetBlue" class="aset-bar-pct">—</span>
+          </div>
+          <div class="aset-bar-row">
+            <span style="color:#4ade80">Green</span>
+            <div class="aset-bar-track"><div id="barAsetGreen" class="aset-bar-fill" style="width:12%; background:#16c945;"></div></div>
+            <span id="pctAsetGreen" class="aset-bar-pct">—</span>
+          </div>
+          <div class="aset-bar-row">
+            <span style="color:#cbd5e1">Leakage</span>
+            <div class="aset-bar-track"><div id="barAsetLeak" class="aset-bar-fill" style="width:2%; background:#94a3b8;"></div></div>
+            <span id="pctAsetLeak" class="aset-bar-pct">—</span>
+          </div>
+        </div>
+
+        <div class="pill-group" id="asetBacklightGroup" style="margin-top:6px;">
+          <button class="pill-btn active" data-backlight="0">Darkfield (Black)</button>
+          <button class="pill-btn" data-backlight="1">Backlit (White)</button>
+        </div>
+
+        <label class="toggle-row" style="margin-top:5px;">
+          <span>Show 3D ASET Hemisphere Dome</span>
+          <input type="checkbox" id="chkAsetDome3D" />
+        </label>
+
+        <label class="toggle-row">
+          <span>Include Crown Surface Glare</span>
+          <input type="checkbox" id="chkAsetGlare" />
+        </label>
+      </div>
+
+      <!-- Bottom 3D Camera, Stage & Inspection Quick Dock -->
+      <div class="camera-dock">
+        <button id="btnCamFaceUp" class="cam-btn" title="Look straight down at the Table (0° elevation)">Face-Up (0°)</button>
+        <button id="btnCamLoupe" class="cam-btn active" title="3D Perspective Optical Bench View">3D Bench</button>
+        <button id="btnCamProfile" class="cam-btn" title="Side Profile View (90°)">Profile</button>
+        <div class="dock-sep"></div>
+        <button id="btnStageToggle" class="cam-btn active" title="Toggle 3D Optical Goniometer Stage &amp; Refractive Spectral Caustics">3D Stage</button>
+        <button id="btnOrthoToggle" class="cam-btn" title="Toggle Telecentric Orthographic Lens vs 3D Perspective">Ortho</button>
+        <button id="btnWireframe" class="cam-btn" title="Overlay exact 3D facet / meridian wireframe">3D Mesh</button>
+        <button id="btnScintillate" class="cam-btn" title="Rotate 3D crystal to observe live scintillation &amp; caustics">Turntable</button>
+      </div>
+    </section>
+
+    <!-- RIGHT DOCK: 3D Volumetric Laser Visualizer, 2D Cross-Section & Studio Illumination -->
+    <aside class="sidebar sidebar-right">
+      <!-- Section 1: Interactive 3D Volumetric Ray-Tree Visualizer -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span class="section-title">3D Volumetric Laser Rays</span>
+          <span class="section-badge">3D Ray Tree</span>
+        </div>
+
+        <label class="toggle-row" style="margin-bottom: 6px;">
+          <span><b>Enable 3D Polychromatic Beams</b> (Shift+Drag stone)</span>
+          <input type="checkbox" id="chk3DLaser" />
+        </label>
+
+        <div class="field-row">
+          <div class="pill-group" id="beam3DPatternGroup">
+            <button class="pill-btn active" data-pattern="single">Single 3D Laser</button>
+            <button class="pill-btn" data-pattern="ribbon">5-Ray Ribbon</button>
+            <button class="pill-btn" data-pattern="cross">3D Cross</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">3D Beam Entry X</span>
+            <span id="val3DBeamX" class="field-val">-0.38</span>
+          </div>
+          <input id="slider3DBeamX" type="range" min="-0.95" max="0.95" step="0.02" value="-0.38" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">3D Beam Entry Z</span>
+            <span id="val3DBeamZ" class="field-val">+0.08</span>
+          </div>
+          <input id="slider3DBeamZ" type="range" min="-0.95" max="0.95" step="0.02" value="0.08" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">3D Incident Tilt &amp; Azimuth</span>
+            <span id="val3DBeamAngles" class="field-val">8° / 20°</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <input id="slider3DBeamTilt" type="range" min="0" max="55" step="1" value="8" title="Incident Tilt Angle" />
+            <input id="slider3DBeamAzim" type="range" min="0" max="360" step="2" value="20" title="Incident Azimuth Angle" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Interactive 2D Cross-Section Optical Ray Bench -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span class="section-title">2D Slice Ray Diagram</span>
+          <span class="section-badge">Snell + TIR</span>
+        </div>
+        <div class="hint-caption">Drag across the 2D slice to inspect critical angle &amp; dispersion fan.</div>
+        <canvas id="bench2dCanvas" class="bench2d-canvas"></canvas>
+
+        <div class="field-row">
+          <div class="pill-group" id="benchBeamModeGroup">
+            <button class="pill-btn active" data-beammode="laser">Polychromatic Laser</button>
+            <button class="pill-btn" data-beammode="fan">Collimated Fan</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Slice Incident Angle</span>
+            <span id="valBeamAngle" class="field-val">0.0°</span>
+          </div>
+          <input id="sliderBeamAngle" type="range" min="-35" max="35" step="0.5" value="0" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Slice Azimuth</span>
+            <span id="valBenchAzimuth" class="field-val">0.0°</span>
+          </div>
+          <input id="sliderBenchAzimuth" type="range" min="0" max="45" step="0.5" value="0" />
+        </div>
+      </section>
+
+      <!-- Section 3: Studio Illumination & Radiometry -->
+      <section class="panel-section">
+        <div class="section-header">
+          <span class="section-title">3D Illumination &amp; Depth</span>
+          <span class="section-badge">HDR + Caustics</span>
+        </div>
+
+        <div class="field-row">
+          <span class="field-label">Lighting Environment</span>
+          <select id="envPresetSelect" class="select-input">
+            <option value="0">Jeweler's Showroom (Ring + 14 Pin-Spots)</option>
+            <option value="1">Darkfield Fire &amp; Dispersion Lab (Xenon)</option>
+            <option value="2">Outdoor Daylight Sky &amp; Solar Disk (D65)</option>
+            <option value="3">Architectural Gallery Softboxes (Step Cuts)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Dome Rotation</span>
+            <span id="valEnvRot" class="field-val">18°</span>
+          </div>
+          <input id="sliderEnvRot" type="range" min="0" max="360" step="1" value="18" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Spotlight Collimation (Fire Crispness)</span>
+            <span id="valFireBoost" class="field-val">1.00×</span>
+          </div>
+          <input id="sliderFireBoost" type="range" min="0.35" max="2.50" step="0.05" value="1.00" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Radiometric Exposure</span>
+            <span id="valExposure" class="field-val">1.15</span>
+          </div>
+          <input id="sliderExposure" type="range" min="0.40" max="2.60" step="0.05" value="1.15" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-label-row">
+            <span class="field-label">Max Internal Bounces</span>
+            <span id="valMaxBounces" class="field-val">16</span>
+          </div>
+          <input id="sliderMaxBounces" type="range" min="4" max="24" step="1" value="16" />
+        </div>
+
+        <label class="toggle-row">
+          <span>Pin Target SPP (Samples/Pixel)</span>
+          <input type="checkbox" id="chkPinSpp" checked />
+        </label>
+
+        <div class="field-row" id="targetSppRow" style="opacity:1;">
+          <div class="field-label-row">
+            <span class="field-label">Target SPP Cap</span>
+            <input id="inputTargetSpp" type="number" min="1" max="2048" step="1" value="1" style="width:68px; background:#0b0e15; color:#eef3fb; border:1px solid rgba(148,175,220,0.22); border-radius:4px; padding:1px 5px; font-family:var(--font-mono); font-size:11px; text-align:right;" />
+          </div>
+          <input id="sliderTargetSpp" type="range" min="1" max="2048" step="1" value="1" />
+        </div>
+
+        <label class="toggle-row">
+          <span>Frosted / Bruted Girdle Micro-Roughness</span>
+          <input type="checkbox" id="chkFrostedGirdle" />
+        </label>
+      </section>
+    </aside>
+  </main>
+
+  <script src="js/optical-materials.js"></script>
+  <script src="js/gem-geometry.js"></script>
+  <script src="js/shaders.js"></script>
+  <script src="js/ray-visualizer-3d.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ray-diagram-2d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
