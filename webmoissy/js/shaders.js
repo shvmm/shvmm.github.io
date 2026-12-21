@@ -391,6 +391,15 @@ float sampleSpectralEnvironment(vec3 worldDir, float waveNm) {
     return (sky + sun + cloud) * u_envIntensity;
   }
 
+  if (u_envPreset == 4) {
+    // Single Overhead Point Source (Zenith collimated light, zero ring/side spots)
+    float base = 0.012;
+    float cosTop = max(0.0, y);
+    float tightCore = 95.0 * spotSharp * pow(cosTop, 700.0 * spotSharp);
+    float softHalo = 1.8 * pow(cosTop, 85.0 * spotSharp);
+    return (base + tightCore + softHalo) * u_envIntensity;
+  }
+
   float headObs = 1.0 - 0.88 * smoothstep(0.955, 0.99, y);
   float box1 = smoothstep(0.35, 0.55, y) * (1.0 - smoothstep(0.88, 0.95, y)) *
                smoothstep(0.15, 0.45, abs(d.x)) * 2.4;

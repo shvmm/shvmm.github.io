@@ -647,8 +647,31 @@
     refresh2DBench();
   });
 
-  document.getElementById('envPresetSelect').addEventListener('change', (e) => {
-    renderer.state.envPreset = parseInt(e.target.value, 10);
+  const envPresetSelect = document.getElementById('envPresetSelect');
+  const chkTopPointSource = document.getElementById('chkTopPointSource');
+  let prevEnvPreset = 0;
+
+  envPresetSelect.addEventListener('change', (e) => {
+    const val = parseInt(e.target.value, 10);
+    renderer.state.envPreset = val;
+    if (val === 4) {
+      chkTopPointSource.checked = true;
+    } else {
+      prevEnvPreset = val;
+      chkTopPointSource.checked = false;
+    }
+    renderer.resetAccumulation();
+  });
+
+  chkTopPointSource.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      if (renderer.state.envPreset !== 4) prevEnvPreset = renderer.state.envPreset;
+      renderer.state.envPreset = 4;
+      envPresetSelect.value = '4';
+    } else {
+      renderer.state.envPreset = prevEnvPreset;
+      envPresetSelect.value = String(prevEnvPreset);
+    }
     renderer.resetAccumulation();
   });
 
