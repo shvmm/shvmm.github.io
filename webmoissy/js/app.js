@@ -583,6 +583,7 @@
     document.getElementById('btnStageToggle').classList.toggle('active', renderer.state.showStage);
     document.getElementById('btnOrthoToggle').classList.toggle('active', renderer.camera.orthoMode);
     document.getElementById('btnWireframe').classList.toggle('active', renderer.state.showWireframe);
+    document.getElementById('btnInvertGem').classList.toggle('active', renderer.state.inverted);
     document.getElementById('btnScintillate').classList.toggle('active', renderer.state.autoScintillate);
   }
 
@@ -610,6 +611,10 @@
   });
   document.getElementById('btnWireframe').addEventListener('click', () => {
     renderer.state.showWireframe = !renderer.state.showWireframe;
+    syncCameraButtons();
+  });
+  document.getElementById('btnInvertGem').addEventListener('click', () => {
+    renderer.setInverted(!renderer.state.inverted);
     syncCameraButtons();
   });
   document.getElementById('btnScintillate').addEventListener('click', () => {
@@ -722,6 +727,7 @@
     else if (e.key === '4') setViewMode(3);
     else if (e.key === 'r' || e.key === 'R') set3DLaserEnabled(!renderer.rayVis3D.enabled);
     else if (e.key === 'c' || e.key === 'C') setSplitMode(!renderer.state.splitEnabled);
+    else if (e.key === 'i' || e.key === 'I') document.getElementById('btnInvertGem').click();
     else if (e.key === 'w' || e.key === 'W') document.getElementById('btnWireframe').click();
   });
 

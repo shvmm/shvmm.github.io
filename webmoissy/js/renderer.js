@@ -124,6 +124,7 @@
         splitX: 0.50,
         showWireframe: false,
         autoScintillate: false,
+        inverted: false,
         renderScale: 1.0
       };
 
@@ -348,7 +349,7 @@
 
     setGem(gem) {
       this.gem = gem;
-      this.stageY = gem.bounds.minY - 0.035;
+      this.stageY = (this.state.inverted ? -gem.bounds.maxY : gem.bounds.minY) - 0.035;
 
       // Compute tight squared bounding sphere radius with small safety margin
       const maxYAbs = Math.max(Math.abs(gem.bounds.minY), Math.abs(gem.bounds.maxY));
@@ -462,9 +463,10 @@
     }
 
     _updateGemRotation(dtSec) {
+      const invSign = this.state.inverted ? -1.0 : 1.0;
       if (!this.state.autoScintillate) {
-        this.gemRotMatrix.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
-        this.gemRotInvMatrix.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+        this.gemRotMatrix.set([1, 0, 0, 0, invSign, 0, 0, 0, invSign]);
+        this.gemRotInvMatrix.set([1, 0, 0, 0, invSign, 0, 0, 0, invSign]);
         return;
       }
       this.gemTiltAnimTime += dtSec;
@@ -474,12 +476,22 @@
       const cy = Math.cos(ry), sy = Math.sin(ry);
       const cx = Math.cos(rx), sx = Math.sin(rx);
 
-      const m00 = cy,       m01 = 0,   m02 = -sy;
-      const m10 = sy * sx,  m11 = cx,  m12 = cy * sx;
-      const m20 = sy * cx,  m21 = -sx, m22 = cy * cx;
+      // Multiply R_turntable * diag(1, invSign, invSign) for clean upright or inverted 180° rotation
+      const m00 = cy,       m01 = 0,               m02 = -sy * invSign;
+      const m10 = sy * sx,  m11 = cx * invSign,    m12 = cy * sx * invSign;
+      const m20 = sy * cx,  m21 = -sx * invSign,   m22 = cy * cx * invSign;
 
       this.gemRotMatrix.set([m00, m01, m02, m10, m11, m12, m20, m21, m22]);
       this.gemRotInvMatrix.set([m00, m10, m20, m01, m11, m21, m02, m12, m22]);
+      this.resetAccumulation();
+    }
+
+    setInverted(inverted) {
+      this.state.inverted = Boolean(inverted);
+      if (this.gem) {
+        this.stageY = (this.state.inverted ? -this.gem.bounds.maxY : this.gem.bounds.minY) - 0.035;
+      }
+      this._updateGemRotation(0.0);
       this.resetAccumulation();
     }
 
