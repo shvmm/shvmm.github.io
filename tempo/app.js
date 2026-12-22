@@ -214,9 +214,33 @@ function profileDialog(start=false){
     ${btn("data",ico("settings",17)+"Settings and data","textBtn")}
   </form>`)
 }
+let installPrompt=null;
+function setInstallPrompt(event){
+  installPrompt=event;
+  const button=modal.querySelector('[data-a="install"]');
+  if(button)button.hidden=!event;
+}
+window.addEventListener("beforeinstallprompt",event=>{
+  if(window.matchMedia("(display-mode: standalone)").matches)return;
+  event.preventDefault();
+  setInstallPrompt(event);
+});
+window.addEventListener("appinstalled",()=>setInstallPrompt(null));
+async function installTempo(){
+  if(!installPrompt)return;
+  const request=installPrompt;
+  setInstallPrompt(null);
+  try{await request.prompt()}
+  catch{notify("Use your browser’s menu to install Tempo.")}
+}
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+  navigator.serviceWorker.register("./sw.js",{scope:"./"})
+    .catch(error=>console.warn("Tempo offline setup unavailable",error));
+}
 function dataDialog(){
   show("Settings and data",`<div class="stack">
     ${btn("profile",ico("user")+"Training profile"+ico("next",16),"menuRow")}
+    ${btn("install","Install Tempo","button lime","",installPrompt?"":"hidden")}
     <p>Tempo stores your profile, journal and current workout in this browser. Clearing site data will remove them. Use a backup before switching devices.</p>
     ${btn("export",ico("save")+"Export backup (.json)","button dark")}
     ${btn("import",ico("file")+"Import backup","button outline")}
@@ -570,6 +594,7 @@ function actions(action,arg){
     case "close":return close();
     case "profile":return profileDialog();
     case "data":return dataDialog();
+    case "install":return installTempo();
     case "research":return research();
     case "day":day=arg;return render();
     case "week":week=shift(week,n);if(page==="today")day=shift(day,n);return render();
