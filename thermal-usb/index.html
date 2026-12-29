@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<!-- Thermal camera viewer for the XIAO ESP32-S3 + MLX90640 over USB (WebUSB).
+     A single self-contained file: copy it to the phone and open it in Chrome, or open
+     it from disk / https on a PC. No app, no driver, no internet needed. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Thermal camera</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;font:14px system-ui,sans-serif;background:#111;color:#eee;display:flex;flex-direction:column;align-items:center}
+.col{width:100%;max-width:640px}
+header{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+h1{font-size:18px;margin:0;flex:1}
+#chip{font-size:12px;padding:3px 8px;border-radius:10px;background:#333;color:#bbb;white-space:nowrap}
+#chip.ok{background:#1f4d2b;color:#9f9}#chip.warn{background:#5a3d00;color:#fc6}#chip.bad{background:#5a1d1d;color:#f99}
+button,select,input{font:inherit}
+button{padding:8px 12px;border-radius:6px;border:1px solid #444;background:#222;color:#eee}
+button.primary{background:#e8590c;border-color:#e8590c;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+#connectBox{text-align:center;padding:20px 0}
+#connectBox p{color:#999;margin:8px 0 0}
+#wrap{position:relative}
+#view{width:100%;aspect-ratio:4/3;display:block;border-radius:6px;background:#000;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:#000c;padding:2px 6px;border-radius:4px;font-size:13px;display:none}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fc6}
+#bar{display:flex;align-items:center;gap:8px;margin-top:8px}
+#bar span{flex:none;white-space:nowrap}
+#legend{flex:1 1 0;width:0;min-width:0;height:12px;border-radius:3px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.s{background:#1d1d1d;border-radius:6px;padding:6px 8px}.s span{color:#999;font-size:12px}.s b{display:block;font-size:18px}
+#sub{color:#999;font-size:12px;margin-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+fieldset{border:1px solid #333;border-radius:6px;margin:12px 0 0;padding:8px 10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+legend{color:#999;font-size:12px;padding:0 4px}
+input[type=number]{width:70px}
+details{margin-top:12px}summary{color:#999;cursor:pointer}
+#log{white-space:pre-wrap;font:12px ui-monospace,monospace;background:#0a0a0a;border-radius:6px;padding:8px;max-height:200px;overflow:auto;margin-top:8px}
+</style></head><body>
+
+<header class="col"><h1>Thermal camera</h1><span id="chip">not connected</span></header>
+
+<div id="connectBox" class="col">
+  <button id="connect" class="primary">Connect camera</button>
+  <p id="hint">Plug the camera in (on a phone: with a USB-C OTG adapter), then tap Connect.</p>
+</div>
+
+<div id="main" class="col" style="display:none">
+  <div id="wrap"><canvas id="view" width="640" height="480"></canvas><div id="tip"></div><div id="msg"></div></div>
+  <div id="bar"><span id="lmin">-</span><canvas id="legend" width="256" height="1"></canvas><span id="lmax">-</span></div>
+  <div id="stats">
+    <div class="s"><span>Min</span><b id="vmin">-</b></div>
+    <div class="s"><span>Max</span><b id="vmax">-</b></div>
+    <div class="s"><span>Centre</span><b id="vctr">-</b></div>
+    <div class="s"><span>Sensor die</span><b id="vta">-</b></div>
+  </div>
+  <div id="sub">-</div>
+  <div class="row">
+    <button id="freeze">Freeze</button>
+    <button id="save">Save image</button>
+    <button id="full">Full screen</button>
+    <button id="disconnect">Disconnect</button>
+  </div>
+
+  <fieldset><legend>View (this device)</legend>
+    <label>Palette <select id="palette"><option value="0">Iron</option><option value="1">Rainbow</option><option value="2">Grey</option></select></label>
+    <label><input type="checkbox" id="auto" checked> Auto range</label>
+    <label>Min <input type="number" id="rmin" step="0.5" value="20"></label>
+    <label>Max <input type="number" id="rmax" step="0.5" value="35"></label>
+    <label><input type="checkbox" id="smooth" checked> Smooth</label>
+  </fieldset>
+
+  <fieldset id="sensorBox"><legend>Sensor (saved on the camera)</legend></fieldset>
+
+  <details><summary>Diagnostics</summary>
+    <div class="row">
+      <button id="ping">Latency test</button>
+      <button id="reinit">Reinitialise sensor</button>
+      <label><input type="checkbox" id="sim"> Simulated frames</label>
+    </div>
+    <div id="diag" style="color:#999;font-size:12px;margin-top:6px"></div>
+    <div id="log"></div>
+  </details>
+</div>
+
+<script>
+const VID = 0x303A, PID = 0x4D59, W = 32, H = 24;
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const fmt = v => (v == null || !isFinite(v)) ? '-' : v.toFixed(1) + '°C';
+
+function log(msg) {
+  const line = document.createElement('div');
+  line.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+  $('log').prepend(line);
+}
+function chip(text, cls) { $('chip').textContent = text; $('chip').className = cls || ''; }
+
+// ---------------------------------------------------------------- local view settings
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('thermal_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('thermal_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+const viewIds = { palette: 'value', auto: 'checked', rmin: 'value', rmax: 'value', smooth: 'checked' };
+for (const [id, prop] of Object.entries(viewIds)) {
+  $(id)[prop] = store.get(id, $(id)[prop]);
+  $(id).addEventListener('change', () => { store.set(id, $(id)[prop]); draw(); });
+}
+
+// ---------------------------------------------------------------- device settings UI
+const CONTROLS = [
+  { key: 'refresh_rate', label: 'Refresh', options: ['0.5 Hz', '1 Hz', '2 Hz', '4 Hz', '8 Hz', '16 Hz', '32 Hz', '64 Hz'] },
+  { key: 'resolution', label: 'ADC', options: ['16-bit', '17-bit', '18-bit', '19-bit'] },
+  { key: 'pattern', label: 'Pattern', options: ['Chess', 'Interleaved'] },
+  { key: 'emissivity', label: 'Emissivity', min: 0.1, max: 1, step: 0.01 },
+  { key: 'reflected_offset', label: 'Reflected offset °C', min: -20, max: 40, step: 0.5 },
+  { key: 'smoothing', label: 'Smoothing', min: 0, max: 0.95, step: 0.05 },
+  { key: 'interpolate_bad_pixels', label: 'Fix bad pixels', check: true },
+  { key: 'mirror', label: 'Mirror', check: true },
+  { key: 'rotate_180', label: 'Rotate 180°', check: true },
+];
+const ctl = {};
+for (const c of CONTROLS) {
+  const label = document.createElement('label');
+  let el;
+  if (c.options) {
+    el = document.createElement('select');
+    c.options.forEach((o, i) => el.add(new Option(o, i)));
+    label.append(c.label + ' ', el);
+  } else if (c.check) {
+    el = document.createElement('input'); el.type = 'checkbox';
+    label.append(el, ' ' + c.label);
+  } else {
+    el = document.createElement('input'); el.type = 'number';
+    Object.assign(el, { min: c.min, max: c.max, step: c.step });
+    label.append(c.label + ' ', el);
+  }
+  el.addEventListener('change', async () => {
+    el._t = Date.now();
+    const v = c.check ? (el.checked ? 1 : 0) : el.value;
+    try { await send(`SET ${c.key} ${v}`); } catch (e) { log('setting failed: ' + e.message); }
+  });
+  ctl[c.key] = el;
+  $('sensorBox').append(label);
+}
+function syncControls(cfg) {
+  for (const [k, el] of Object.entries(ctl)) {
+    const v = cfg[k];
+    if (v === undefined || el === document.activeElement || Date.now() - (el._t || 0) < 3000) continue;
+    if (el.type === 'checkbox') el.checked = v > 0.5;
+    else if (el.value !== String(v)) el.value = String(v);
+  }
+}
+
+// ---------------------------------------------------------------- framing (see firmware main.c)
+let buf = new Uint8Array(65536), len = 0;
+let keys = [], last = null, frozen = false, stats = { frames: 0, bytes: 0, resync: 0 };
+const waiters = [];
+function feed(chunk) {
+  stats.bytes += chunk.length;
+  if (len + chunk.length > buf.length) {
+    const nb = new Uint8Array(Math.max(buf.length * 2, len + chunk.length)); nb.set(buf.subarray(0, len)); buf = nb;
+  }
+  buf.set(chunk, len); len += chunk.length;
+  const dv = new DataView(buf.buffer);
+  let off = 0;
+  for (;;) {
+    while (off < len && buf[off] === 0) off++;
+    if (len - off < 8) break;
+    if (buf[off] !== 0x54 || buf[off + 1] !== 0x55) { stats.resync++; off++; continue; }
+    const type = buf[off + 2], plen = dv.getUint32(off + 4, true);
+    if (plen > (1 << 20)) { stats.resync++; off++; continue; }
+    if (len - off < 8 + plen) break;
+    handle(type, buf.slice(off + 8, off + 8 + plen));
+    off += 8 + plen;
+  }
+  buf.copyWithin(0, off, len); len -= off;
+}
+function waitFor(match, ms = 3000) {
+  return new Promise((resolve, reject) => {
+    const w = { match, resolve }; waiters.push(w);
+    setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); reject(new Error('timeout')); } }, ms);
+  });
+}
+function handle(type, p) {
+  if (type === 1) {
+    let o; try { o = JSON.parse(dec.decode(p)); } catch (e) { return; }
+    if (o.t === 'info') onInfo(o);
+    else if (o.t === 'error') log('camera: ' + o.msg);
+    else if (o.t === 'set') log(`${o.key} = ${o.value}`);
+    for (let i = 0; i < waiters.length; i++) if (waiters[i].match(o)) { waiters.splice(i, 1)[0].resolve(o); break; }
+  } else if (type === 2) {
+    const f = decodeFrame(p);
+    if (!f) return;
+    stats.frames++;
+    syncControls(f.cfg);
+    $('sim').checked = f.simulated;
+    if (!frozen) { last = f; draw(); }
+    updateStatus(f);
+  }
+}
+function decodeFrame(p) {
+  const d = new DataView(p.buffer, p.byteOffset, p.byteLength);
+  if (p.length < 44 || d.getUint32(0, true) !== 0x31584C4D) return null;
+  const w = d.getUint16(4, true), h = d.getUint16(6, true), flags = d.getUint8(40), n = d.getUint8(41), hl = d.getUint16(42, true);
+  if (w !== W || h !== H) return null;
+  const f32 = o => d.getFloat32(o, true), cfg = {};
+  for (let i = 0; i < n && i < keys.length; i++) cfg[keys[i]] = +f32(44 + 4 * i).toFixed(4);
+  let t = null;
+  if ((flags & 2) && p.length >= hl + 2 * w * h) {
+    t = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) { const v = d.getInt16(hl + 2 * i, true); t[i] = v === -32768 ? NaN : v / 100; }
+  }
+  return { ready: !!(flags & 1), simulated: !!(flags & 8), frame: d.getUint32(8, true), i2c: d.getUint32(12, true),
+    ta: f32(16), vdd: f32(20), min: f32(24), max: f32(28), fps: f32(36), cfg, t };
+}
+
+// ---------------------------------------------------------------- drawing
+const PAL = [
+  [[0,0,0],[30,0,90],[120,0,150],[200,30,100],[240,90,0],[255,170,0],[255,240,80],[255,255,255]],
+  [[0,0,130],[0,60,255],[0,200,255],[0,255,120],[200,255,0],[255,160,0],[255,0,0]],
+  [[0,0,0],[255,255,255]]];
+let lut = [], lutPal = -1;
+function buildLut(p) {
+  if (p === lutPal) return; lutPal = p; const st = PAL[p] || PAL[0]; lut = [];
+  for (let i = 0; i < 256; i++) { const f = i / 255 * (st.length - 1), k = Math.min(Math.floor(f), st.length - 2), t = f - k;
+    lut.push(st[k].map((c, j) => Math.round(c + (st[k + 1][j] - c) * t))); }
+  const lc = $('legend').getContext('2d'), ld = lc.createImageData(256, 1);
+  for (let i = 0; i < 256; i++) ld.data.set([lut[i][0], lut[i][1], lut[i][2], 255], i * 4);
+  lc.putImageData(ld, 0, 0);
+}
+const view = $('view'), ctx = view.getContext('2d');
+const off = document.createElement('canvas'); off.width = W; off.height = H;
+const octx = off.getContext('2d'), img = octx.createImageData(W, H);
+let hover = null, centre = NaN;
+
+function draw() {
+  buildLut(+$('palette').value);
+  const msg = $('msg');
+  if (!last || !last.t) {
+    msg.style.display = 'flex';
+    msg.textContent = last && !last.ready ? 'Sensor not responding: check the wiring (retrying)' : 'Waiting for the first image…';
+    return;
+  }
+  msg.style.display = 'none';
+  const t = last.t;
+  let lo, hi;
+  if ($('auto').checked) { lo = last.min; hi = Math.max(last.max, lo + 2); }
+  else { lo = +$('rmin').value; hi = +$('rmax').value; if (!(hi > lo)) hi = lo + 1; }
+  let hx = 0, hy = 0, hv = -Infinity;
+  for (let i = 0; i < W * H; i++) {
+    const v = t[i], o = i * 4;
+    if (!isFinite(v)) { img.data[o] = img.data[o + 1] = img.data[o + 2] = 60; img.data[o + 3] = 255; continue; }
+    if (v > hv) { hv = v; hx = i % W; hy = (i / W) | 0; }
+    const c = lut[Math.max(0, Math.min(255, Math.round((v - lo) / (hi - lo) * 255)))];
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = $('smooth').checked; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, 0, view.width, view.height);
+  const sx = view.width / W, sy = view.height / H, cx = (hx + .5) * sx, cy = (hy + .5) * sy;
+  ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.beginPath();
+  ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy); ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12); ctx.stroke();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#fff8'; ctx.strokeRect(view.width / 2 - sx, view.height / 2 - sy, 2 * sx, 2 * sy);
+  const c = [11 * W + 15, 11 * W + 16, 12 * W + 15, 12 * W + 16].map(i => t[i]).filter(isFinite);
+  centre = c.length ? c.reduce((a, b) => a + b, 0) / c.length : NaN;
+  // Burned-in summary, so saved images carry it
+  ctx.font = '600 16px system-ui'; ctx.fillStyle = '#0009';
+  const label = `MAX ${fmt(last.max)}   MIN ${fmt(last.min)}   CTR ${fmt(centre)}`;
+  ctx.fillRect(6, 6, ctx.measureText(label).width + 12, 24);
+  ctx.fillStyle = '#fff'; ctx.fillText(label, 12, 24);
+  $('lmin').textContent = fmt(lo); $('lmax').textContent = fmt(hi);
+  $('vmin').textContent = fmt(last.min); $('vmax').textContent = fmt(last.max); $('vctr').textContent = fmt(centre); $('vta').textContent = fmt(last.ta);
+  showTip();
+}
+function showTip() {
+  const tip = $('tip');
+  if (!hover || !last || !last.t) { tip.style.display = 'none'; return; }
+  tip.textContent = fmt(last.t[hover.y * W + hover.x]);
+  tip.style.left = Math.min(hover.px + 14, view.clientWidth - 70) + 'px'; tip.style.top = Math.max(hover.py - 30, 0) + 'px';
+  tip.style.display = 'block';
+}
+function pointAt(clientX, clientY) {
+  const r = view.getBoundingClientRect(), x = Math.floor((clientX - r.left) / r.width * W), y = Math.floor((clientY - r.top) / r.height * H);
+  hover = (x >= 0 && y >= 0 && x < W && y < H) ? { x, y, px: clientX - r.left, py: clientY - r.top } : null; showTip();
+}
+view.addEventListener('pointermove', e => pointAt(e.clientX, e.clientY));
+view.addEventListener('pointerdown', e => pointAt(e.clientX, e.clientY));
+view.addEventListener('pointerleave', () => { hover = null; showTip(); });
+
+let prev = { t: performance.now(), frames: 0, bytes: 0 }, rate = 0, kbs = 0;
+setInterval(() => {
+  const now = performance.now(), dt = (now - prev.t) / 1000;
+  rate = (stats.frames - prev.frames) / dt; kbs = (stats.bytes - prev.bytes) / dt / 1024;
+  prev = { t: now, frames: stats.frames, bytes: stats.bytes };
+  $('diag').textContent = `${rate.toFixed(1)} images/s received, ${kbs.toFixed(1)} kB/s` + (stats.resync ? `, ${stats.resync} framing errors` : '');
+}, 1000);
+function updateStatus(f) {
+  if (f.simulated) chip('simulated', 'warn');
+  else if (!f.ready) chip('no sensor', 'bad');
+  else chip(frozen ? 'frozen' : 'live', 'ok');
+  $('sub').textContent = f.t
+    ? `${rate.toFixed(1)} fps · frame ${f.frame} · ${isFinite(f.vdd) ? f.vdd.toFixed(2) + ' V' : ''}${f.i2c ? ' · I2C errors ' + f.i2c : ''}`
+    : 'no image';
+}
+
+$('freeze').onclick = () => { frozen = !frozen; $('freeze').textContent = frozen ? 'Resume' : 'Freeze'; if (last) updateStatus(last); };
+$('save').onclick = () => view.toBlob(b => {
+  const a = document.createElement('a'), d = new Date(), z = n => String(n).padStart(2, '0');
+  a.download = `thermal-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.png`;
+  a.href = URL.createObjectURL(b); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}, 'image/png');
+$('full').onclick = () => { const el = $('wrap'); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); };
+
+// ---------------------------------------------------------------- USB
+let dev = null, itf = -1, epIn = 0, epOut = 0, running = false;
+async function send(cmd) { if (!dev) throw new Error('not connected'); await dev.transferOut(epOut, enc.encode(cmd + '\n')); }
+
+async function readLoop() {
+  const queue = [];
+  for (let i = 0; i < 4; i++) queue.push(dev.transferIn(epIn, 16384));
+  while (running) {
+    let r;
+    try { r = await queue.shift(); } catch (e) { if (running) log('read stopped: ' + e.message); break; }
+    if (!running) break;
+    queue.push(dev.transferIn(epIn, 16384));
+    if (r.status === 'ok' && r.data) feed(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+    else if (r.status === 'stall') await dev.clearHalt('in', epIn);
+  }
+}
+
+function onInfo(o) {
+  keys = o.keys || [];
+  if (o.cfg) syncControls(o.cfg);
+  $('sim').checked = !!o.simulated;
+  log(`camera fw ${o.fw}, ${o.chip}; sensor ${o.sensor ? 'found' : 'NOT found'}, ${o.bad_pixels} bad pixels`);
+}
+
+async function open(device) {
+  dev = device;
+  await dev.open();
+  if (dev.configuration === null) await dev.selectConfiguration(1);
+  for (const i of dev.configuration.interfaces) {
+    const alt = i.alternates[0];
+    if (alt.interfaceClass === 0xFF) {
+      itf = i.interfaceNumber;
+      for (const ep of alt.endpoints) { if (ep.direction === 'in') epIn = ep.endpointNumber; else epOut = ep.endpointNumber; }
+    }
+  }
+  if (itf < 0) throw new Error('no vendor interface');
+  await dev.claimInterface(itf);
+  running = true;
+  readLoop();
+  $('connectBox').style.display = 'none'; $('main').style.display = '';
+  chip('connecting…');
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const info = waitFor(o => o.t === 'info', 1500);
+    await send('HELLO');
+    try { await info; break; } catch (e) { len = 0; if (attempt === 3) log('camera did not answer'); }
+  }
+  await send('STREAM 64');
+  draw();
+}
+
+async function close(reason) {
+  running = false;
+  if (dev) { try { await send('STOP'); } catch (e) {} try { await dev.close(); } catch (e) {} }
+  dev = null; itf = -1; last = null;
+  $('main').style.display = 'none'; $('connectBox').style.display = '';
+  chip(reason || 'not connected', reason ? 'bad' : '');
+}
+
+const isOurs = d => d.vendorId === VID && d.productId === PID;
+if (!('usb' in navigator)) {
+  $('connect').disabled = true;
+  $('hint').textContent = window.isSecureContext ? 'This browser has no WebUSB: use Chrome (Android or desktop) or Edge.'
+                                                 : 'WebUSB needs a secure page: open this file directly, or via https:// or localhost.';
+} else {
+  $('connect').onclick = async () => {
+    try { await open(await navigator.usb.requestDevice({ filters: [{ vendorId: VID, productId: PID }] })); }
+    catch (e) { log('connect: ' + e.message); if (dev) await close(); }
+  };
+  $('disconnect').onclick = () => close();
+  navigator.usb.addEventListener('disconnect', e => { if (e.device === dev) { running = false; dev = null; close('unplugged'); } });
+  navigator.usb.addEventListener('connect', e => { if (!dev && isOurs(e.device)) open(e.device).catch(err => log(err.message)); });
+  navigator.usb.getDevices().then(list => { const d = list.find(isOurs); if (d && !dev) open(d).catch(err => log(err.message)); });
+}
+
+$('reinit').onclick = () => send('REINIT').catch(e => log(e.message));
+$('sim').onchange = () => send('SIM ' + ($('sim').checked ? 1 : 0)).catch(e => log(e.message));
+$('ping').onclick = async () => {
+  const rtts = [];
+  try {
+    for (let i = 1; i <= 30; i++) {
+      const t0 = performance.now(), reply = waitFor(o => o.t === 'pong' && o.id === i);
+      await send('PING ' + i); await reply; rtts.push(performance.now() - t0);
+    }
+  } catch (e) { log('ping: ' + e.message); }
+  if (!rtts.length) return;
+  rtts.sort((a, b) => a - b);
+  log(`round trip: min ${rtts[0].toFixed(1)}, median ${rtts[rtts.length >> 1].toFixed(1)}, max ${rtts[rtts.length - 1].toFixed(1)} ms`);
+};
+</script></body></html>
